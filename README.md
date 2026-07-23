@@ -1,7 +1,7 @@
 # Volta Programming Language
 
 <p align="center">
-    <img src="assets/Volta_Logo.png" alt="Volta Logo" width="180"/>
+    <img src="Volta_Logo.png" alt="Volta Logo" width="180"/>
 </p>
 
 <p align="center">
