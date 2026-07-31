@@ -232,6 +232,9 @@
   .hero p.lede{ margin-bottom:40px; }
 
   .cta-row{ display:flex; gap:16px; flex-wrap:wrap; }
+  .badge-row{ display:flex; gap:12px; align-items:center; margin-top:22px; flex-wrap:wrap; }
+  .badge-row img{ height:20px; display:block; opacity:0.85; filter:saturate(0.9); transition:opacity 0.15s ease; }
+  .badge-row a:hover img{ opacity:1; }
   .btn{
     font-family:var(--mono);
     font-size:0.88rem;
@@ -1015,6 +1018,14 @@
         <div class="cta-row">
           <a class="btn btn-primary" href="https://github.com/V3lCryn/volta">View source on GitHub</a>
           <a class="btn btn-secondary" href="#tour">Read the language tour</a>
+        </div>
+        <div class="badge-row">
+          <a href="https://github.com/V3lCryn/volta/actions" title="CI status">
+            <img src="https://github.com/V3lCryn/volta/actions/workflows/ci.yml/badge.svg" alt="CI status" onerror="this.closest('a').style.display='none'">
+          </a>
+          <a href="https://github.com/V3lCryn/volta/blob/main/LICENSE" title="MIT License">
+            <img src="https://img.shields.io/badge/license-MIT-c9703f" alt="MIT License" onerror="this.closest('a').style.display='none'">
+          </a>
         </div>
       </div>
       <div class="terminal-frame">
