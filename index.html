@@ -3,463 +3,1641 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Volta — a fast, low-level scripting language that compiles to C</title>
-<meta name="description" content="Volta: write it like a script, runs like a native binary. Lua-like syntax, compiles to C99, zero runtime dependencies. Built in Rust by Jaspar Schultz.">
+<title>Volta: a scripting language that compiles to native binaries</title>
+<meta name="description" content="Volta is an open-source language, written in Rust, that compiles to C99 and then to a native binary. No interpreter. No runtime. MIT licensed.">
+<meta property="og:title" content="Volta">
+<meta property="og:description" content="A scripting language that compiles to native binaries. No runtime, no interpreter, just C99 and a native toolchain.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%230c0a08'/%3E%3Ctext x='4' y='18' font-family='monospace' font-size='16' fill='%23c9703f'%3E%3E%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@500;700;800&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#151009;
-  --panel:#1f1810;
-  --panel-2:#262015;
-  --line:#3a3222;
-  --amber:#ffb454;
-  --amber-bright:#ffd28a;
-  --copper:#c87941;
-  --text:#eae0cf;
-  --muted:#9c8d75;
-  --dim:#6e6252;
-  --green:#a3be6b;
-  --radius:10px;
-  --mono:'IBM Plex Mono',ui-monospace,monospace;
-  --sans:'IBM Plex Sans',system-ui,sans-serif;
-  --display:'Azeret Mono',ui-monospace,monospace;
-}
-*{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
-body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:999;background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 1px,transparent 1px 3px);opacity:.35}
-a{color:var(--amber);text-decoration:none}
-a:hover{color:var(--amber-bright);text-decoration:underline}
-a:focus-visible,button:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:3px}
-.wrap{max-width:960px;margin:0 auto;padding:0 24px}
+  :root{
+    --bg:#0b0906;
+    --bg-raised:#1c1712;
+    --bg-inset:#070604;
+    --copper:#c9703f;
+    --copper-soft:#a8643f;
+    --copper-dim:#4a3222;
+    --patina:#7fae94;
+    --brass:#d9a255;
+    --red:#c1503f;
+    --text:#ece7e0;
+    --text-dim:#a89e93;
+    --text-faint:#635a50;
+    --border:#2a231d;
+    --border-soft:#1d1712;
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+    --display: 'Space Grotesk', 'IBM Plex Sans', system-ui, sans-serif;
+    --maxw: 1120px;
+  }
 
-/* nav */
-nav{position:sticky;top:0;z-index:50;background:rgba(21,16,9,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;align-items:center;gap:24px;height:58px}
-.logo{font-family:var(--display);font-weight:800;font-size:18px;color:var(--amber);letter-spacing:.02em}
-.logo .tick{color:var(--copper)}
-nav ul{display:flex;gap:20px;list-style:none;margin-left:auto}
-nav ul a{color:var(--muted);font-size:14px;font-family:var(--mono)}
-nav ul a:hover{color:var(--amber);text-decoration:none}
-@media(max-width:700px){nav ul li:nth-child(n+4){display:none}}
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important;}
+  }
 
-/* hero */
-header{padding:84px 0 64px;border-bottom:1px solid var(--line);position:relative;overflow:hidden}
-header::after{content:"";position:absolute;top:-120px;right:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(255,180,84,.08),transparent 65%);pointer-events:none}
-.eyebrow{font-family:var(--mono);font-size:13px;color:var(--copper);letter-spacing:.14em;text-transform:uppercase;margin-bottom:18px}
-h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,6vw,58px);line-height:1.08;letter-spacing:-.01em;margin-bottom:22px}
-h1 em{font-style:normal;color:var(--amber)}
-.lede{font-size:19px;color:var(--muted);max-width:640px;margin-bottom:34px}
-.lede strong{color:var(--text);font-weight:500}
-.cta-row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:48px}
-.btn{font-family:var(--mono);font-size:15px;padding:11px 20px;border-radius:var(--radius);border:1px solid var(--line);color:var(--text);display:inline-block}
-.btn:hover{text-decoration:none;border-color:var(--copper);color:var(--amber-bright)}
-.btn.primary{background:var(--amber);color:#221704;border-color:var(--amber);font-weight:500}
-.btn.primary:hover{background:var(--amber-bright);color:#221704}
+  body{
+    margin:0;
+    background-color:var(--bg);
+    background-image:
+      repeating-linear-gradient(to right, rgba(201,112,63,0.045) 0px, rgba(201,112,63,0.045) 1px, transparent 1px, transparent 88px),
+      repeating-linear-gradient(to bottom, rgba(201,112,63,0.045) 0px, rgba(201,112,63,0.045) 1px, transparent 1px, transparent 88px);
+    background-attachment:fixed;
+    color:var(--text);
+    font-family:var(--sans);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    position:relative;
+  }
 
-/* terminal */
-.term{background:#100c06;border:1px solid var(--line);border-radius:var(--radius);max-width:640px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
-.term-bar{display:flex;align-items:center;gap:7px;padding:11px 14px;border-bottom:1px solid var(--line)}
-.dot{width:11px;height:11px;border-radius:50%;background:var(--line)}
-.dot:first-child{background:var(--copper)}
-.term-title{font-family:var(--mono);font-size:12px;color:var(--dim);margin-left:8px}
-.term-body{padding:18px 20px;font-family:var(--mono);font-size:14.5px;line-height:1.8}
-.p1{color:var(--dim)}.p2{color:var(--green)}
-.cursor{display:inline-block;width:8px;height:16px;background:var(--amber);vertical-align:-2px;animation:blink 1.1s step-end infinite}
-@keyframes blink{50%{opacity:0}}
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    z-index:200;
+    pointer-events:none;
+    opacity:0.05;
+    mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
 
-/* sections */
-section{padding:72px 0;border-bottom:1px solid var(--line)}
-h2{font-family:var(--display);font-weight:700;font-size:clamp(24px,3.6vw,32px);margin-bottom:8px}
-.sec-tag{font-family:var(--mono);font-size:13px;color:var(--copper);letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px}
-.sec-intro{color:var(--muted);max-width:680px;margin-bottom:36px}
-section p{margin-bottom:18px;max-width:720px}
-section p:last-child{margin-bottom:0}
+  ::selection{ background:var(--copper-dim); color:var(--text); }
 
-/* pipeline */
-.pipe{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin:34px 0 10px;font-family:var(--mono)}
-.stage{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;font-size:13.5px;min-width:118px;text-align:center}
-.stage b{display:block;color:var(--amber);font-weight:500;margin-bottom:3px}
-.stage span{color:var(--dim);font-size:12px}
-.arrow{align-self:center;color:var(--copper);padding:0 10px;font-size:16px}
-@media(max-width:800px){.pipe{flex-direction:column}.arrow{transform:rotate(90deg);padding:6px 0;align-self:flex-start;margin-left:52px}}
+  a{ color:inherit; }
+  img{max-width:100%; display:block;}
 
-/* transpile viewer — signature */
-.duo{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-top:36px;background:#100c06}
-.duo-col{min-width:0}
-.duo-col + .duo-col{border-left:1px solid var(--line)}
-.duo-head{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:12.5px;padding:10px 16px;border-bottom:1px solid var(--line);color:var(--muted)}
-.duo-head .lang{color:var(--amber)}
-.duo pre{margin:0;padding:18px;font-family:var(--mono);font-size:13.5px;line-height:1.7;overflow-x:auto}
-@media(max-width:760px){.duo{grid-template-columns:1fr}.duo-col + .duo-col{border-left:none;border-top:1px solid var(--line)}}
-.duo-tabs{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
-.duo-tabs button{font-family:var(--mono);font-size:13.5px;background:var(--panel);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 16px;cursor:pointer}
-.duo-tabs button:hover{color:var(--amber)}
-.duo-tabs button.on{background:var(--amber);color:#221704;border-color:var(--amber);font-weight:500}
-.duo-note{font-size:14px;color:var(--dim);margin-top:14px;font-family:var(--mono)}
+  .wrap{
+    max-width:var(--maxw);
+    margin:0 auto;
+    padding:0 32px;
+  }
+  @media (max-width:640px){ .wrap{ padding:0 20px; } }
 
-/* code coloring */
-.k{color:var(--copper)}      /* keyword */
-.f{color:var(--amber)}       /* fn / call */
-.s{color:var(--green)}       /* string */
-.n{color:#d4a5ff}            /* number */
-.c{color:var(--dim);font-style:italic} /* comment */
-.t{color:#8fd3d8}            /* type */
+  code, pre, .mono{ font-family:var(--mono); }
 
-/* cards */
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:34px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
-.card h3{font-family:var(--display);font-weight:700;font-size:16px;color:var(--amber);margin-bottom:10px}
-.card p{font-size:15px;color:var(--muted);margin:0;max-width:none}
+  /* ---------- nav ---------- */
+  header.nav{
+    position:sticky;
+    top:0;
+    z-index:50;
+    background:rgba(12,10,8,0.86);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--border-soft);
+    box-shadow:0 12px 30px -20px rgba(0,0,0,0.6);
+  }
+  .nav-inner{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:20px 32px;
+    max-width:var(--maxw);
+    margin:0 auto;
+  }
+  @media (max-width:640px){ .nav-inner{ padding:18px 20px; } }
+  .logo{
+    font-family:var(--mono);
+    font-weight:700;
+    font-size:1.05rem;
+    color:var(--text);
+    text-decoration:none;
+    letter-spacing:0.02em;
+  }
+  .logo .cursor{
+    color:var(--copper);
+    animation:blink 1.1s steps(1) infinite;
+  }
+  @keyframes blink{ 50%{ opacity:0; } }
 
-/* story */
-.story p{font-size:17.5px}
-.pull{border-left:3px solid var(--copper);padding:4px 0 4px 20px;margin:28px 0;color:var(--amber-bright);font-family:var(--mono);font-size:16px;max-width:640px}
+  nav.links{ display:flex; gap:28px; align-items:center; }
+  nav.links a{
+    font-family:var(--mono);
+    font-size:0.85rem;
+    color:var(--text-dim);
+    text-decoration:none;
+    letter-spacing:0.01em;
+  }
+  nav.links a:hover{ color:var(--copper); }
+  nav.links a.btn{
+    color:var(--bg);
+    background:var(--copper);
+    padding:8px 14px;
+    border-radius:2px;
+    font-weight:600;
+  }
+  nav.links a.btn:hover{ background:#e0854f; color:var(--bg); }
 
-/* tour */
-.tour-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:30px 0 0}
-.tour-tabs button{font-family:var(--mono);font-size:13.5px;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 16px;cursor:pointer}
-.tour-tabs button:hover{color:var(--amber)}
-.tour-tabs button.on{background:var(--panel-2);color:var(--amber);border-color:var(--copper)}
-.tour-pane{display:none;margin-top:18px}
-.tour-pane.on{display:block}
-.codeblock{background:#100c06;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
-.codeblock pre{margin:0;padding:20px;font-family:var(--mono);font-size:14px;line-height:1.75;overflow-x:auto}
-.tour-cap{font-size:14.5px;color:var(--muted);margin-top:12px;max-width:680px}
+  .nav-toggle{ display:none; background:none; border:1px solid var(--border); color:var(--text); font-family:var(--mono); padding:6px 10px; border-radius:2px; }
 
-/* roadmap + start */
-.road{list-style:none;margin-top:26px;font-family:var(--mono);font-size:15px}
-.road li{padding:9px 0;border-bottom:1px dashed var(--line);color:var(--muted)}
-.road li::before{content:"▸ ";color:var(--copper)}
-.install{margin-top:28px}
-.install .codeblock pre{font-size:14.5px}
+  @media (max-width:760px){
+    nav.links{
+      position:absolute;
+      top:100%;
+      left:0; right:0;
+      background:var(--bg-raised);
+      border-bottom:1px solid var(--border-soft);
+      flex-direction:column;
+      align-items:flex-start;
+      gap:0;
+      display:none;
+    }
+    nav.links.open{ display:flex; }
+    nav.links a{ padding:14px 24px; width:100%; border-bottom:1px solid var(--border-soft); }
+    nav.links a.btn{ width:calc(100% - 48px); text-align:center; margin:12px 24px; }
+    .nav-toggle{ display:inline-block; }
+  }
 
-/* footer */
-footer{padding:56px 0 72px;color:var(--dim);font-size:14.5px}
-footer .links{display:flex;gap:22px;margin-bottom:18px;font-family:var(--mono);flex-wrap:wrap}
+  /* ---------- section base ---------- */
+  section{ padding:136px 0; border-bottom:1px solid var(--border-soft); }
+  section:last-of-type{ border-bottom:none; }
+  @media (max-width:640px){ section{ padding:88px 0; } }
+
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:0.78rem;
+    color:var(--copper-soft);
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    margin:0 0 22px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .eyebrow::before{
+    content:"//";
+    color:var(--text-faint);
+  }
+
+  h1,h2,h3{
+    font-family:var(--display);
+    font-weight:700;
+    letter-spacing:-0.01em;
+    color:var(--text);
+    margin:0;
+  }
+  h2{ font-size:clamp(1.5rem, 2.4vw, 2rem); margin-bottom:28px; }
+  p{ color:var(--text-dim); margin:0 0 16px; max-width:66ch; }
+  .lede{ font-size:1.05rem; color:var(--text-dim); max-width:62ch; margin-bottom:40px; }
+
+  /* ---------- hero ---------- */
+  .hero{
+    padding:152px 0 128px;
+    border-bottom:1px solid var(--border-soft);
+    position:relative;
+    overflow:hidden;
+  }
+  .hero::before{
+    content:"";
+    position:absolute;
+    top:-10%;
+    right:-8%;
+    width:640px;
+    height:640px;
+    background:radial-gradient(circle, rgba(201,112,63,0.10) 0%, rgba(201,112,63,0.03) 42%, transparent 70%);
+    pointer-events:none;
+    z-index:0;
+  }
+  .hero .wrap{ position:relative; z-index:1; }
+  .pile-graphic{
+    position:absolute;
+    top:6%;
+    right:-40px;
+    width:260px;
+    height:auto;
+    color:var(--copper);
+    opacity:0.14;
+    z-index:0;
+    pointer-events:none;
+  }
+  @media (max-width:1100px){ .pile-graphic{ width:190px; opacity:0.1; } }
+  @media (max-width:900px){ .pile-graphic{ display:none; } }
+  .hero-grid{
+    display:grid;
+    grid-template-columns:1.05fr 0.95fr;
+    gap:80px;
+    align-items:center;
+  }
+  @media (max-width:900px){ .hero-grid{ grid-template-columns:1fr; gap:56px; } }
+
+  .hero h1{
+    font-size:clamp(2.1rem, 5vw, 3.4rem);
+    line-height:1.12;
+    margin-bottom:28px;
+  }
+  .hero h1 .accent{ color:var(--copper); }
+  .hero p.lede{ margin-bottom:40px; }
+
+  .cta-row{ display:flex; gap:16px; flex-wrap:wrap; }
+  .btn{
+    font-family:var(--mono);
+    font-size:0.88rem;
+    font-weight:600;
+    padding:12px 20px;
+    border-radius:2px;
+    text-decoration:none;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    border:1px solid var(--border);
+  }
+  .btn-primary{
+    background:var(--copper);
+    color:#0c0a08;
+    border-color:var(--copper);
+    box-shadow:0 10px 24px -10px rgba(201,112,63,0.45), inset 0 1px 0 rgba(255,255,255,0.15);
+  }
+  .btn-primary:hover{ background:#e0854f; transform:translateY(-1px); }
+  .btn-secondary{
+    background:var(--bg-raised);
+    color:var(--text);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.03), 0 6px 16px -12px rgba(0,0,0,0.6);
+  }
+  .btn-secondary:hover{ border-color:var(--copper-soft); color:var(--copper); transform:translateY(-1px); }
+  .btn{ transition:transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+
+  /* terminal */
+  .terminal-frame{
+    position:relative;
+    padding:14px;
+  }
+  .terminal-frame::before,
+  .terminal-frame::after,
+  .terminal-frame .corner-tl,
+  .terminal-frame .corner-br{
+    content:"";
+    position:absolute;
+    width:22px; height:22px;
+    border:1px solid var(--copper-soft);
+    opacity:0.65;
+  }
+  .terminal-frame::before{ top:0; left:0; border-right:none; border-bottom:none; }
+  .terminal-frame::after{ bottom:0; right:0; border-left:none; border-top:none; }
+
+  .terminal{
+    background:var(--bg-inset);
+    border:1px solid var(--border);
+    border-radius:6px;
+    overflow:hidden;
+    position:relative;
+    box-shadow:0 30px 80px -30px rgba(0,0,0,0.7), 0 0 0 1px rgba(201,112,63,0.06), 0 0 60px -20px rgba(201,112,63,0.14);
+  }
+  .terminal-bar{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:12px 16px;
+    background:var(--bg-raised);
+    border-bottom:1px solid var(--border);
+  }
+  .dot{ width:10px; height:10px; border-radius:50%; background:var(--border); }
+  .dot.red{ background:#5a3228; }
+  .dot.yellow{ background:#5a4c26; }
+  .dot.green{ background:#2f4a3d; }
+  .terminal-title{
+    margin-left:10px;
+    font-family:var(--mono);
+    font-size:0.75rem;
+    color:var(--text-faint);
+  }
+  .terminal-status{
+    margin-left:auto;
+    font-family:var(--mono);
+    font-size:0.68rem;
+    color:var(--copper-soft);
+    letter-spacing:0.06em;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .terminal-status .pulse{
+    width:6px; height:6px; border-radius:50%;
+    background:var(--patina);
+    box-shadow:0 0 6px var(--patina);
+    animation:pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{ opacity:1; } 50%{ opacity:0.35; } }
+
+  .terminal-body{
+    position:relative;
+    padding:26px 24px 30px;
+    font-family:var(--mono);
+    font-size:0.86rem;
+    line-height:1.8;
+    min-height:300px;
+    color:var(--text-dim);
+    white-space:pre-wrap;
+    background-image:repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.012) 0px,
+      rgba(255,255,255,0.012) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  }
+  .terminal-body .ok{ color:var(--patina); }
+  .terminal-body .prompt{ color:var(--copper); }
+  .terminal-body .out{ color:var(--text); }
+  .terminal-caret{
+    display:inline-block;
+    width:8px; height:1em;
+    background:var(--copper);
+    vertical-align:text-bottom;
+    animation:blink 1s steps(1) infinite;
+  }
+
+  /* ---------- stats strip ---------- */
+  .stats-strip{
+    padding:48px 0;
+    border-bottom:1px solid var(--border-soft);
+    background:var(--bg-raised);
+    background-image:linear-gradient(to bottom, rgba(255,255,255,0.02), transparent 60%);
+    position:relative;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  .stats-grid{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:24px;
+  }
+  @media (max-width:760px){ .stats-grid{ grid-template-columns:repeat(2, 1fr); gap:32px 24px; } }
+  .stat{ text-align:center; }
+  .stat-num{
+    font-family:var(--display);
+    font-weight:700;
+    font-size:clamp(1.7rem, 3.6vw, 2.4rem);
+    color:var(--copper);
+    line-height:1;
+    margin-bottom:10px;
+  }
+  .stat-label{
+    font-family:var(--mono);
+    font-size:0.7rem;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    color:var(--text-faint);
+  }
+
+  /* ---------- overview grid ---------- */
+  .spec-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:1px;
+    background:var(--border-soft);
+    border:1px solid var(--border-soft);
+    margin-top:8px;
+  }
+  @media (max-width:820px){ .spec-grid{ grid-template-columns:repeat(2,1fr); } }
+  @media (max-width:560px){ .spec-grid{ grid-template-columns:1fr; } }
+  .spec-item{
+    background:var(--bg-raised);
+    padding:30px 28px;
+    position:relative;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.05),
+      inset 0 0 0 1px rgba(0,0,0,0.2),
+      0 16px 32px -18px rgba(0,0,0,0.8);
+    background-image:
+      linear-gradient(to bottom, rgba(255,255,255,0.025), transparent 55%),
+      repeating-linear-gradient(135deg, rgba(255,255,255,0.014) 0px, rgba(255,255,255,0.014) 1px, transparent 1px, transparent 5px);
+  }
+  .spec-item .k{
+    font-family:var(--mono);
+    font-size:0.72rem;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--text-faint);
+    margin-bottom:12px;
+  }
+  .spec-item .v{
+    font-family:var(--mono);
+    font-size:0.95rem;
+    color:var(--text);
+  }
+
+  /* ---------- pipeline ---------- */
+  .pipeline{
+    display:flex;
+    flex-wrap:wrap;
+    gap:0;
+    align-items:stretch;
+    margin-top:8px;
+  }
+  .stage{
+    flex:1 1 140px;
+    border:1px solid var(--border);
+    background:var(--bg-raised);
+    padding:26px 22px;
+    position:relative;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.045),
+      0 18px 36px -22px rgba(0,0,0,0.85);
+    background-image:
+      linear-gradient(to bottom, rgba(255,255,255,0.02), transparent 55%),
+      repeating-linear-gradient(135deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 5px);
+  }
+  .stage + .stage{ border-left:none; }
+  @media (max-width:900px){
+    .stage{ border-left:1px solid var(--border) !important; border-top:none; }
+    .pipeline{ flex-direction:column; }
+  }
+  .stage .tag{
+    font-family:var(--mono);
+    font-size:0.7rem;
+    color:var(--copper-soft);
+    letter-spacing:0.06em;
+  }
+  .stage .name{
+    font-family:var(--mono);
+    font-weight:600;
+    font-size:0.95rem;
+    margin:10px 0 12px;
+    color:var(--text);
+  }
+  .stage .desc{
+    font-size:0.82rem;
+    color:var(--text-dim);
+    margin:0;
+  }
+  .stage-arrow{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:28px;
+    color:var(--text-faint);
+    font-family:var(--mono);
+  }
+  @media (max-width:900px){
+    .stage-arrow{ width:auto; height:20px; }
+    .stage-arrow::before{ content:"↓"; }
+  }
+  .stage-arrow::before{ content:"→"; }
+  @media (max-width:900px){ .stage-arrow::before{ content:"↓"; } }
+
+  /* ---------- tabs (transpile + tour) ---------- */
+  .tabs{ margin-top:8px; }
+  .tab-list{
+    display:flex;
+    gap:2px;
+    border-bottom:1px solid var(--border);
+    flex-wrap:wrap;
+  }
+  .tab-btn{
+    font-family:var(--mono);
+    font-size:0.8rem;
+    background:transparent;
+    border:none;
+    color:var(--text-faint);
+    padding:14px 20px;
+    cursor:pointer;
+    border-bottom:2px solid transparent;
+  }
+  .tab-panels{ margin-top:6px; }
+  .tab-btn:hover{ color:var(--text-dim); }
+  .tab-btn[aria-selected="true"]{ color:var(--copper); border-bottom-color:var(--copper); }
+  .tab-panel{ display:none; }
+  .tab-panel.active{ display:block; }
+
+  .code-pair{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:1px;
+    background:var(--border-soft);
+    border:1px solid var(--border-soft);
+  }
+  .code-pair.single{ grid-template-columns:1fr; max-width:640px; }
+  @media (max-width:760px){ .code-pair{ grid-template-columns:1fr; } }
+  .code-col{
+    background:var(--bg-inset);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.03),
+      0 20px 44px -30px rgba(0,0,0,0.85);
+  }
+  .code-col .code-label{
+    font-family:var(--mono);
+    font-size:0.72rem;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--text-faint);
+    padding:22px 26px 0;
+  }
+  .code-col pre{
+    margin:0;
+    padding:16px 26px 30px;
+    font-size:0.85rem;
+    line-height:1.75;
+    overflow-x:auto;
+    color:var(--text);
+  }
+
+  .tour-block pre{
+    background:var(--bg-inset);
+    border:1px solid var(--border-soft);
+    padding:26px 28px;
+    border-radius:4px;
+    font-size:0.86rem;
+    line-height:1.75;
+    overflow-x:auto;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.03),
+      0 20px 44px -30px rgba(0,0,0,0.85);
+  }
+
+  /* syntax highlighting token classes, shared by both code panels */
+  pre .kw{ color:var(--copper); font-weight:500; }
+  pre .tp{ color:var(--copper-soft); }
+  pre .cm{ color:var(--text-faint); font-style:italic; }
+  pre .st{ color:var(--patina); }
+  pre .nm{ color:var(--brass); }
+  pre .fn{ color:var(--text); font-weight:600; }
+  pre .pn{ color:var(--text-faint); }
+  pre .op{ color:var(--text-dim); }
+  pre .interp{ color:var(--copper); font-weight:500; }
+
+  /* ---------- why ---------- */
+  .why-body p{ max-width:70ch; color:var(--text-dim); }
+  .why-body strong{ color:var(--text); font-weight:600; }
+
+  .tradeoff-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:20px;
+    margin:8px 0 44px;
+  }
+  @media (max-width:820px){ .tradeoff-grid{ grid-template-columns:1fr; } }
+  .tradeoff-card{
+    background:var(--bg-raised);
+    border:1px solid var(--border-soft);
+    border-top:2px solid var(--border);
+    padding:26px 24px 24px;
+    position:relative;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.045),
+      0 20px 40px -26px rgba(0,0,0,0.85);
+    background-image:linear-gradient(to bottom, rgba(255,255,255,0.02), transparent 55%);
+  }
+  .tradeoff-card.highlight{
+    border-top-color:var(--copper);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.05),
+      0 18px 40px -20px rgba(201,112,63,0.18),
+      0 14px 30px -24px rgba(0,0,0,0.8);
+  }
+  .tradeoff-label{
+    font-family:var(--display);
+    font-weight:700;
+    font-size:1.05rem;
+    color:var(--text);
+    margin-bottom:12px;
+  }
+  .tradeoff-card.highlight .tradeoff-label{ color:var(--copper); }
+  .tradeoff-verdict{
+    font-size:0.88rem;
+    color:var(--text-dim);
+    margin:0 0 18px;
+    max-width:none;
+  }
+  .tradeoff-tag{
+    font-family:var(--mono);
+    font-size:0.7rem;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    color:var(--text-faint);
+    border:1px solid var(--border);
+    padding:5px 10px;
+    border-radius:2px;
+    display:inline-block;
+  }
+  .tradeoff-card.highlight .tradeoff-tag{
+    color:var(--copper);
+    border-color:var(--copper-dim);
+  }
+
+  .pull-quote{
+    margin:36px 0;
+    padding:4px 0 4px 28px;
+    border-left:2px solid var(--copper);
+    font-family:var(--display);
+    font-weight:600;
+    font-size:clamp(1.15rem, 2vw, 1.5rem);
+    line-height:1.5;
+    color:var(--text);
+    max-width:56ch;
+  }
+
+  .inline-tag{
+    font-family:var(--mono);
+    font-size:0.85em;
+    color:var(--copper);
+    background:rgba(201,112,63,0.08);
+    border:1px solid var(--copper-dim);
+    padding:2px 8px;
+    border-radius:2px;
+    white-space:nowrap;
+  }
+
+  /* ---------- security / forensics stdlib ---------- */
+  .capability-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:20px;
+    margin:8px 0 44px;
+  }
+  @media (max-width:820px){ .capability-grid{ grid-template-columns:repeat(2, 1fr); } }
+  @media (max-width:600px){ .capability-grid{ grid-template-columns:1fr; } }
+  .capability-card{
+    background:var(--bg-raised);
+    border:1px solid var(--border-soft);
+    padding:24px 22px;
+    position:relative;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.045),
+      0 16px 32px -22px rgba(0,0,0,0.85);
+    background-image:linear-gradient(to bottom, rgba(255,255,255,0.02), transparent 55%);
+  }
+  .capability-title{
+    font-family:var(--display);
+    font-weight:700;
+    font-size:1rem;
+    color:var(--text);
+    margin-bottom:10px;
+  }
+  .capability-desc{
+    font-size:0.86rem;
+    color:var(--text-dim);
+    margin:0 0 16px;
+    max-width:none;
+  }
+  .capability-fn{
+    display:block;
+    font-family:var(--mono);
+    font-size:0.7rem;
+    color:var(--copper);
+    padding-top:14px;
+    border-top:1px solid var(--border-soft);
+  }
+
+  /* ---------- built with volta ---------- */
+  .build-grid{
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:24px;
+    margin-top:8px;
+  }
+  @media (max-width:820px){ .build-grid{ grid-template-columns:1fr; } }
+  .build-card{
+    background:var(--bg-raised);
+    border:1px solid var(--border-soft);
+    padding:30px 28px;
+    position:relative;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.045),
+      0 24px 48px -28px rgba(0,0,0,0.9);
+    background-image:linear-gradient(to bottom, rgba(255,255,255,0.02), transparent 55%);
+  }
+  .build-title{
+    font-family:var(--display);
+    font-weight:700;
+    font-size:1.2rem;
+    color:var(--text);
+    margin-bottom:8px;
+  }
+  .build-tagline{
+    font-family:var(--mono);
+    font-size:0.8rem;
+    color:var(--copper);
+    margin:0 0 16px;
+  }
+  .build-desc{
+    font-size:0.9rem;
+    color:var(--text-dim);
+    margin:0 0 20px;
+    max-width:none;
+  }
+  .build-tags{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+  .build-tag{
+    font-family:var(--mono);
+    font-size:0.7rem;
+    letter-spacing:0.02em;
+    color:var(--text-dim);
+    border:1px solid var(--border);
+    padding:5px 10px;
+    border-radius:2px;
+  }
+  .build-status{
+    display:block;
+    font-family:var(--mono);
+    font-size:0.72rem;
+    color:var(--text-faint);
+    padding-top:16px;
+    border-top:1px solid var(--border-soft);
+  }
+  .journal-list{ margin-top:8px; border-top:1px solid var(--border-soft); }
+  .journal-entry{
+    display:grid;
+    grid-template-columns:120px 1fr;
+    gap:32px;
+    padding:32px 4px;
+    border-bottom:1px solid var(--border-soft);
+  }
+  @media (max-width:640px){ .journal-entry{ grid-template-columns:1fr; gap:6px; } }
+  .journal-entry .log-id{
+    font-family:var(--mono);
+    font-size:0.8rem;
+    color:var(--copper-soft);
+  }
+  .journal-entry h3{
+    font-size:1rem;
+    margin:0 0 6px;
+  }
+  .journal-entry p{ margin:0; font-size:0.92rem; }
+  .journal-status{
+    display:inline-block;
+    margin-top:10px;
+    font-family:var(--mono);
+    font-size:0.72rem;
+    color:var(--text-faint);
+  }
+  .journal-full ~ .journal-status{ color:var(--patina); }
+
+  .journal-full{ margin-top:14px; }
+  .journal-full summary{
+    font-family:var(--mono);
+    font-size:0.76rem;
+    color:var(--copper);
+    cursor:pointer;
+    list-style:none;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+  }
+  .journal-full summary::-webkit-details-marker{ display:none; }
+  .journal-full summary::before{ content:"▸"; font-size:0.7rem; transition:transform 0.2s ease; }
+  .journal-full[open] summary::before{ transform:rotate(90deg); }
+  .journal-full[open] summary{ margin-bottom:14px; }
+  .journal-full p{
+    font-size:0.92rem;
+    color:var(--text-dim);
+    margin:0 0 14px;
+    max-width:68ch;
+  }
+  .journal-full p:last-child{ margin-bottom:0; }
+  .journal-full code{
+    font-family:var(--mono);
+    font-size:0.88em;
+    color:var(--brass);
+  }
+
+  /* ---------- roadmap ---------- */
+  .roadmap-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:28px;
+    margin-top:8px;
+  }
+  @media (max-width:820px){ .roadmap-grid{ grid-template-columns:1fr; } }
+  .roadmap-col{
+    border:1px solid var(--border-soft);
+    background:var(--bg-raised);
+    padding:30px 26px;
+    position:relative;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.045),
+      0 24px 48px -28px rgba(0,0,0,0.9);
+    background-image:linear-gradient(to bottom, rgba(255,255,255,0.02), transparent 55%);
+  }
+  .roadmap-col h3{
+    font-family:var(--mono);
+    font-size:0.85rem;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    margin-bottom:22px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .roadmap-col ul{ list-style:none; margin:0; padding:0; }
+  .roadmap-col li{
+    font-size:0.9rem;
+    color:var(--text-dim);
+    padding:11px 0 11px 20px;
+    position:relative;
+    border-bottom:1px solid var(--border-soft);
+  }
+  .roadmap-col li:last-child{ border-bottom:none; }
+  .roadmap-col.shipped li::before{ content:"●"; color:var(--patina); position:absolute; left:0; font-size:0.6rem; top:16px; }
+  .roadmap-col.progress li::before{ content:"◐"; color:var(--copper); position:absolute; left:0; font-size:0.7rem; top:15px; animation:pulse 1.8s ease-in-out infinite; }
+  .roadmap-col.future li::before{ content:"○"; color:var(--text-faint); position:absolute; left:0; font-size:0.7rem; top:15px; }
+  .roadmap-col.shipped{ border-top:2px solid var(--patina); }
+  .roadmap-col.progress{ border-top:2px solid var(--copper); }
+  .roadmap-col.future{ border-top:2px solid var(--border); }
+  .roadmap-col.shipped h3 .dot{ color:var(--patina); }
+  .roadmap-col.progress h3 .dot{ color:var(--copper); }
+  .roadmap-col.future h3 .dot{ color:var(--text-faint); }
+
+  /* ---------- reveal ---------- */
+  .reveal{ opacity:0; transform:translateY(14px); transition:opacity 0.5s ease, transform 0.5s ease; }
+  .reveal.in{ opacity:1; transform:none; }
+
+  /* ---------- footer ---------- */
+  footer{ padding:56px 0 60px; }
+  .footer-grid{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    flex-wrap:wrap;
+    gap:24px;
+  }
+  .footer-links{ display:flex; gap:24px; flex-wrap:wrap; }
+  .footer-links a{
+    font-family:var(--mono);
+    font-size:0.82rem;
+    color:var(--text-dim);
+    text-decoration:none;
+  }
+  .footer-links a:hover{ color:var(--copper); }
+  .footer-meta{
+    font-family:var(--mono);
+    font-size:0.78rem;
+    color:var(--text-faint);
+  }
+  .footer-meta a{ color:var(--text-faint); text-decoration:underline; text-underline-offset:3px; }
+  .footer-meta a:hover{ color:var(--copper); }
+
+  :focus-visible{ outline:2px solid var(--copper); outline-offset:2px; }
+
+  /* ---------- signature: boot flicker (once, on load) ---------- */
+  .boot-flicker{
+    position:fixed;
+    inset:0;
+    z-index:500;
+    pointer-events:none;
+    background:#fff;
+    animation:crtBoot 0.6s ease-out forwards;
+  }
+  @keyframes crtBoot{
+    0%{ opacity:1; }
+    9%{ opacity:0.1; }
+    9.5%{ opacity:0.55; }
+    28%{ opacity:0; }
+    100%{ opacity:0; visibility:hidden; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .boot-flicker{ display:none; }
+  }
+
+  /* ---------- signature: current-flow link underline ---------- */
+  nav.links a:not(.btn),
+  .footer-links a{
+    position:relative;
+  }
+  nav.links a:not(.btn)::after,
+  .footer-links a::after{
+    content:"";
+    position:absolute;
+    left:0;
+    bottom:-3px;
+    width:100%;
+    height:1px;
+    background:var(--copper);
+    box-shadow:0 0 6px rgba(201,112,63,0.6);
+    transform:scaleX(0);
+    transform-origin:left;
+    transition:transform 0.25s ease;
+  }
+  nav.links a:not(.btn):hover::after,
+  .footer-links a:hover::after{
+    transform:scaleX(1);
+  }
+  @media (max-width:760px){
+    nav.links a::after{ display:none; }
+  }
+
+  /* ---------- signature: voltage rail ---------- */
+  .volt-rail{
+    position:fixed;
+    left:0;
+    top:0;
+    width:3px;
+    height:100vh;
+    background:var(--border-soft);
+    z-index:60;
+    display:none;
+  }
+  .volt-fill{
+    position:absolute;
+    left:0;
+    bottom:0;
+    width:100%;
+    height:0%;
+    background:linear-gradient(to top, var(--copper) 0%, var(--brass) 100%);
+    box-shadow:0 0 14px rgba(201,112,63,0.55);
+  }
+  .volt-readout{
+    position:fixed;
+    left:16px;
+    bottom:22px;
+    z-index:61;
+    font-family:var(--mono);
+    font-size:0.72rem;
+    letter-spacing:0.02em;
+    color:var(--copper);
+    background:var(--bg-raised);
+    border:1px solid var(--border);
+    padding:7px 11px;
+    border-radius:2px;
+    display:none;
+    align-items:center;
+    gap:7px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.04), 0 10px 24px -12px rgba(0,0,0,0.7);
+  }
+  .volt-readout .pulse-dot{
+    width:5px; height:5px; border-radius:50%;
+    background:var(--copper);
+    box-shadow:0 0 6px var(--copper);
+    animation:pulse 1.8s ease-in-out infinite;
+  }
+  @media (min-width:1000px){
+    .volt-rail{ display:block; }
+    .volt-readout{ display:flex; }
+  }
 </style>
 </head>
 <body>
-<nav><div class="wrap">
-  <span class="logo">volta<span class="tick">_</span></span>
-  <ul>
-    <li><a href="#what">What</a></li>
-    <li><a href="#how">How it works</a></li>
-    <li><a href="#story">Why I built it</a></li>
-    <li><a href="#tour">Language tour</a></li>
-    <li><a href="#start">Get started</a></li>
-    <li><a href="https://github.com/V3lCryn/volta">GitHub</a></li>
-  </ul>
-</div></nav>
+<div class="boot-flicker" aria-hidden="true"></div>
 
-<header>
-<div class="wrap">
-
-    <p class="eyebrow">Open Source • Built in Rust • Compiles to C99</p>
-
-    <h1>
-        Engineering a modern systems language<br>
-        from the ground up.
-    </h1>
-
-    <p class="lede">
-        <strong>Volta</strong> is an open-source programming language and compiler
-        written almost entirely in Rust. It combines the readability of Lua with
-        the performance of native C by compiling directly to C99 before producing
-        optimized machine code through Clang or GCC.
-    </p>
-
-    <div class="cta-row">
-        <a class="btn primary" href="https://github.com/V3lCryn/volta">
-            Source Code
-        </a>
-
-        <a class="btn" href="#architecture">
-            Compiler Architecture
-        </a>
-    </div>
-
-    <div class="term">
-
-        <div class="term-bar">
-            <span class="dot"></span>
-            <span class="dot"></span>
-            <span class="dot"></span>
-            <span class="term-title">
-                compiler output
-            </span>
-        </div>
-
-        <div class="term-body">
-
-<div><span class="p1">$</span> volta hello.vlt</div>
-<div class="p2">Lexing source...</div>
-<div class="p2">Parsing syntax tree...</div>
-<div class="p2">Generating C99...</div>
-<div class="p2">Compiling with clang...</div>
-<div class="p2">Executing binary...</div>
-<div><span class="p2">Hello, World!</span> <span class="cursor"></span></div>
-
-        </div>
-
-    </div>
-
-</div>
+<header class="nav">
+  <div class="nav-inner">
+    <a href="#top" class="logo">volta_<span class="cursor">_</span></a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links" id="nav-toggle-btn">menu</button>
+    <nav class="links" id="nav-links">
+      <a href="#overview">Overview</a>
+      <a href="#pipeline">Compiler</a>
+      <a href="#tour">Language</a>
+      <a href="#built">Built with it</a>
+      <a href="#forensics">Security</a>
+      <a href="#journal">Journal</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="https://github.com/V3lCryn/volta" class="btn">GitHub</a>
+    </nav>
+  </div>
 </header>
 
-<section id="metrics">
-<div class="wrap">
+<div class="volt-rail" aria-hidden="true"><div class="volt-fill" id="volt-fill"></div></div>
+<div class="volt-readout" aria-hidden="true"><span class="pulse-dot"></span><span id="volt-value">0.0V</span></div>
 
-<p class="sec-tag">Engineering</p>
+<main id="top">
 
-<h2>Project Highlights</h2>
-
-<div class="grid">
-
-<div class="card">
-<h3>Language</h3>
-<p>Modern scripting language with native compilation.</p>
-</div>
-
-<div class="card">
-<h3>Compiler</h3>
-<p>Written almost entirely in Rust using a recursive descent parser.</p>
-</div>
-
-<div class="card">
-<h3>Backend</h3>
-<p>Generates standards-compliant C99 source code.</p>
-</div>
-
-<div class="card">
-<h3>Runtime</h3>
-<p>No virtual machine. No interpreter. No garbage collector.</p>
-</div>
-
-<div class="card">
-<h3>Interop</h3>
-<p>Direct interoperability with existing C libraries.</p>
-</div>
-
-<div class="card">
-<h3>Purpose</h3>
-<p>Research project exploring compiler construction, language design and systems programming.</p>
-</div>
-
-</div>
-
-</div>
-</section>
-
-<section id="architecture"><div class="wrap">
-  <p class="sec-tag">How it works</p>
-  <h2>From .vlt to native binary in one step</h2>
-  <p class="sec-intro">The compiler is written in Rust (about 99% of the codebase). A single run walks your source through the full pipeline and executes the result.</p>
-  <div class="pipe">
-    <div class="stage"><b>source.vlt</b><span>your script</span></div>
-    <span class="arrow">→</span>
-    <div class="stage"><b>Lexer</b><span>tokens</span></div>
-    <span class="arrow">→</span>
-    <div class="stage"><b>Parser</b><span>AST</span></div>
-    <span class="arrow">→</span>
-    <div class="stage"><b>Codegen</b><span>C99 source</span></div>
-    <span class="arrow">→</span>
-    <div class="stage"><b>clang / gcc</b><span>optimised build</span></div>
-    <span class="arrow">→</span>
-    <div class="stage"><b>Binary</b><span>runs instantly</span></div>
-  </div>
-
-  <div class="duo-tabs" role="tablist" aria-label="Transpile examples">
-    <button class="on" data-duo="0">function</button>
-    <button data-duo="1">struct</button>
-    <button data-duo="2">memory</button>
-  </div>
-
-  <div class="duo">
-    <div class="duo-col">
-      <div class="duo-head"><span class="lang">volta</span><span>you write this</span></div>
-      <pre id="duo-vlt"></pre>
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <svg class="pile-graphic" viewBox="0 0 200 340" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="1.4">
+        <ellipse cx="100" cy="26" rx="86" ry="14"/>
+        <ellipse cx="100" cy="60" rx="86" ry="14"/>
+        <ellipse cx="100" cy="94" rx="86" ry="14"/>
+        <ellipse cx="100" cy="128" rx="86" ry="14"/>
+        <ellipse cx="100" cy="162" rx="86" ry="14"/>
+        <ellipse cx="100" cy="196" rx="86" ry="14"/>
+        <ellipse cx="100" cy="230" rx="86" ry="14"/>
+        <ellipse cx="100" cy="264" rx="86" ry="14"/>
+        <line x1="14" y1="26" x2="14" y2="264"/>
+        <line x1="186" y1="26" x2="186" y2="264"/>
+      </g>
+    </svg>
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">open source · MIT licensed</p>
+        <h1>A scripting language that compiles to <span class="accent">native binaries.</span></h1>
+        <p class="lede">Volta source compiles to C99, then to a native executable through clang or gcc. No interpreter shipped with your program. No runtime to install on the machine that runs it. Just a binary.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/V3lCryn/volta">View source on GitHub</a>
+          <a class="btn btn-secondary" href="#tour">Read the language tour</a>
+        </div>
+      </div>
+      <div class="terminal-frame">
+        <div class="terminal" aria-label="Volta compiler terminal output">
+          <div class="terminal-bar">
+            <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+            <span class="terminal-title">jaspar@dev: ~/volta/examples</span>
+            <span class="terminal-status"><span class="pulse"></span>compiler live</span>
+          </div>
+          <div class="terminal-body" id="hero-terminal"></div>
+        </div>
+      </div>
     </div>
-    <div class="duo-col">
-      <div class="duo-head"><span class="lang">c99</span><span>it becomes this</span></div>
-      <pre id="duo-c"></pre>
+  </section>
+
+  <!-- ============ STATS STRIP ============ -->
+  <section class="stats-strip">
+    <div class="wrap">
+      <div class="stats-grid">
+        <div class="stat">
+          <div class="stat-num">5,324</div>
+          <div class="stat-label">lines of Rust</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">576</div>
+          <div class="stat-label">lines of self-hosted stdlib</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">68</div>
+          <div class="stat-label">built-in runtime functions</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">0</div>
+          <div class="stat-label">external crate dependencies</div>
+        </div>
+      </div>
     </div>
+  </section>
+
+  <!-- ============ ENGINEERING OVERVIEW ============ -->
+  <section id="overview">
+    <div class="wrap reveal">
+      <p class="eyebrow">engineering overview</p>
+      <h2>What's actually under the hood</h2>
+      <p class="lede">Volta isn't a wrapper around an existing runtime. The compiler is hand-written, front to back, and every stage below is real code, not a generated scaffold.</p>
+      <div class="spec-grid">
+        <div class="spec-item"><div class="k">Implementation language</div><div class="v">Rust</div></div>
+        <div class="spec-item"><div class="k">Parsing strategy</div><div class="v">recursive descent</div></div>
+        <div class="spec-item"><div class="k">Type system</div><div class="v">static, checked before codegen</div></div>
+        <div class="spec-item"><div class="k">Compilation target</div><div class="v">C99</div></div>
+        <div class="spec-item"><div class="k">Native toolchain</div><div class="v">clang / gcc</div></div>
+        <div class="spec-item"><div class="k">Runtime</div><div class="v">none, ahead-of-time binaries</div></div>
+        <div class="spec-item"><div class="k">Memory strategy</div><div class="v">arena allocation in the compiler</div></div>
+        <div class="spec-item"><div class="k">Editor support</div><div class="v">VSCode extension</div></div>
+        <div class="spec-item"><div class="k">Standard library</div><div class="v">TCP/HTTP, JSON, libpq (Postgres)</div></div>
+        <div class="spec-item"><div class="k">Module system</div><div class="v">file-based imports</div></div>
+        <div class="spec-item"><div class="k">Concurrency model</div><div class="v">single-threaded, synchronous I/O</div></div>
+        <div class="spec-item"><div class="k">License</div><div class="v">MIT</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PIPELINE ============ -->
+  <section id="pipeline">
+    <div class="wrap reveal">
+      <p class="eyebrow">compiler pipeline</p>
+      <h2>From source to binary, in eight stages</h2>
+      <p class="lede">There's no bytecode VM and no JIT in this pipeline. Every stage below either analyzes the program or lowers it further, ending in a C file that a real toolchain compiles natively.</p>
+      <div class="pipeline">
+        <div class="stage"><div class="tag">input</div><div class="name">.vlt source</div><p class="desc">Plain text Volta file.</p></div>
+        <div class="stage-arrow" aria-hidden="true"></div>
+        <div class="stage"><div class="tag">stage 1</div><div class="name">Lexer</div><p class="desc">Hand-written tokenizer. Tracks line and column for every token, for real error locations.</p></div>
+        <div class="stage-arrow" aria-hidden="true"></div>
+        <div class="stage"><div class="tag">stage 2</div><div class="name">Parser</div><p class="desc">Recursive descent, precedence climbing for expressions.</p></div>
+        <div class="stage-arrow" aria-hidden="true"></div>
+        <div class="stage"><div class="tag">stage 3</div><div class="name">AST</div><p class="desc">Typed tree, arena-allocated for the life of the compilation.</p></div>
+      </div>
+      <div class="pipeline" style="margin-top:20px;">
+        <div class="stage"><div class="tag">stage 4</div><div class="name">Semantic analysis</div><p class="desc">Type checking, scope resolution, catches mismatches before C ever sees them.</p></div>
+        <div class="stage-arrow" aria-hidden="true"></div>
+        <div class="stage"><div class="tag">stage 5</div><div class="name">Code generation</div><p class="desc">Lowers the AST into C99, one function at a time.</p></div>
+        <div class="stage-arrow" aria-hidden="true"></div>
+        <div class="stage"><div class="tag">stage 6</div><div class="name">C99 output</div><p class="desc">Readable, inspectable. You can diff it, step through it in a debugger.</p></div>
+        <div class="stage-arrow" aria-hidden="true"></div>
+        <div class="stage"><div class="tag">stage 7</div><div class="name">clang / gcc</div><p class="desc">Native compilation, using whatever C toolchain is already on the machine.</p></div>
+        <div class="stage-arrow" aria-hidden="true"></div>
+        <div class="stage"><div class="tag">output</div><div class="name">Executable</div><p class="desc">Statically linked. Runs with nothing else installed.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TRANSPILE DEMO ============ -->
+  <section id="transpile">
+    <div class="wrap reveal">
+      <p class="eyebrow">transpilation demo</p>
+      <h2>Volta in, C out</h2>
+      <p class="lede">A real function pulled straight from <code>lib/crypto.vlt</code> in the repo, an XOR cipher used for basic security work, next to the C99 the compiler's codegen actually produces for it.</p>
+      <div class="code-pair">
+        <div class="code-col">
+          <div class="code-label">lib/crypto.vlt</div>
+          <pre><span class="kw">fn</span> <span class="fn">xor_encrypt</span>(text<span class="pn">:</span> <span class="tp">str</span>, key<span class="pn">:</span> <span class="tp">str</span>) <span class="op">-&gt;</span> <span class="tp">str</span>
+  <span class="kw">let</span> result<span class="pn">:</span> <span class="tp">str</span> <span class="op">=</span> <span class="st">""</span>
+  <span class="kw">let</span> tlen <span class="op">=</span> <span class="fn">str_len</span>(text)
+  <span class="kw">let</span> klen <span class="op">=</span> <span class="fn">str_len</span>(key)
+  <span class="kw">let</span> i<span class="pn">:</span> <span class="tp">i64</span> <span class="op">=</span> <span class="nm">0</span>
+  <span class="kw">while</span> i <span class="op">&lt;</span> tlen <span class="kw">do</span>
+    <span class="kw">let</span> tc <span class="op">=</span> <span class="fn">char_at</span>(text, i)
+    <span class="kw">let</span> kc <span class="op">=</span> <span class="fn">char_at</span>(key, i <span class="op">%</span> klen)
+    result <span class="op">=</span> result <span class="op">..</span> <span class="fn">char_from</span>(tc <span class="op">^</span> kc)
+    i <span class="op">+=</span> <span class="nm">1</span>
+  <span class="kw">end</span>
+  <span class="kw">return</span> result
+<span class="kw">end</span></pre>
+        </div>
+        <div class="code-col">
+          <div class="code-label">crypto.c (codegen output)</div>
+          <pre><span class="tp">const char*</span> <span class="fn">xor_encrypt</span>(<span class="tp">const char*</span> text, <span class="tp">const char*</span> key) {
+  <span class="tp">const char*</span> result <span class="op">=</span> <span class="st">""</span><span class="pn">;</span>
+  <span class="tp">int64_t</span> tlen <span class="op">=</span> <span class="fn">str_len</span>(text)<span class="pn">;</span>
+  <span class="tp">int64_t</span> klen <span class="op">=</span> <span class="fn">str_len</span>(key)<span class="pn">;</span>
+  <span class="tp">int64_t</span> i <span class="op">=</span> <span class="nm">0</span><span class="pn">;</span>
+  <span class="kw">while</span> (i <span class="op">&lt;</span> tlen) {
+    <span class="tp">int64_t</span> tc <span class="op">=</span> <span class="fn">char_at</span>(text, i)<span class="pn">;</span>
+    <span class="tp">int64_t</span> kc <span class="op">=</span> <span class="fn">char_at</span>(key, i <span class="op">%</span> klen)<span class="pn">;</span>
+    result <span class="op">=</span> <span class="fn">_concat</span>(result, <span class="fn">char_from</span>(tc <span class="op">^</span> kc))<span class="pn">;</span>
+    i <span class="op">+=</span> <span class="nm">1</span><span class="pn">;</span>
+  }
+  <span class="kw">return</span> result<span class="pn">;</span>
+}</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ WHY VOLTA EXISTS ============ -->
+  <section id="why">
+    <div class="wrap reveal why-body">
+      <p class="eyebrow">why volta exists</p>
+      <h2>Scripting syntax, no runtime tax</h2>
+
+      <div class="tradeoff-grid">
+        <div class="tradeoff-card">
+          <div class="tradeoff-label">Python / Lua</div>
+          <p class="tradeoff-verdict">Comfortable syntax, fast to iterate in. But every program ships an interpreter, and the target machine needs a matching runtime installed.</p>
+          <span class="tradeoff-tag">needs a runtime</span>
+        </div>
+        <div class="tradeoff-card">
+          <div class="tradeoff-label">C</div>
+          <p class="tradeoff-verdict">Native binary, no runtime, no version mismatch. But writing it day to day means manual memory management and more ceremony than a short script needs.</p>
+          <span class="tradeoff-tag">needs ceremony</span>
+        </div>
+        <div class="tradeoff-card highlight">
+          <div class="tradeoff-label">Volta</div>
+          <p class="tradeoff-verdict">Scripting syntax on the way in. Ahead-of-time compilation on the way out. No interpreter to ship, no manual memory management to write.</p>
+          <span class="tradeoff-tag">the middle path</span>
+        </div>
+      </div>
+
+      <p>Volta's premise: keep the surface syntax close to a scripting language, but compile it ahead of time into something a C toolchain already knows how to turn into a binary. That's why the backend targets C99 specifically, instead of LLVM IR or a hand-rolled machine code backend.</p>
+
+      <blockquote class="pull-quote">C99 is stable, documented everywhere, and readable enough that a human can diff it and step through it in a debugger.</blockquote>
+
+      <p>It also means Volta inherits decades of platform support for free: anywhere clang or gcc runs, Volta runs. Distribution becomes the easy part, <span class="inline-tag">one static binary</span>, no interpreter to install, no specific version of Python or Node to match on the deployment target.</p>
+    </div>
+  </section>
+
+  <!-- ============ LANGUAGE TOUR ============ -->
+  <section id="tour">
+    <div class="wrap reveal">
+      <p class="eyebrow">language tour</p>
+      <h2>The syntax, briefly</h2>
+      <p class="lede">Six small examples covering the core of the language: variables, functions, structs, control flow, pattern matching, and closures.</p>
+
+      <div class="tabs" id="tour-tabs">
+        <div class="tab-list" role="tablist" aria-label="Language tour examples">
+          <button class="tab-btn" role="tab" aria-selected="true" data-tab="t-vars">Variables</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="t-fns">Functions</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="t-structs">Structs</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="t-control">Control flow</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="t-match">Pattern matching</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="t-closures">Closures</button>
+        </div>
+        <div class="tab-panels">
+          <div class="tab-panel active tour-block" id="t-vars"><pre><span class="kw">let</span> name <span class="op">=</span> <span class="st">"Volta"</span>
+<span class="kw">let</span> score<span class="pn">:</span> <span class="tp">i64</span> <span class="op">=</span> <span class="nm">100</span>
+<span class="kw">let</span> pi<span class="pn">:</span> <span class="tp">f64</span> <span class="op">=</span> <span class="nm">3.14159</span>
+
+<span class="fn">print</span>(<span class="st">"name  = </span><span class="interp">{name}</span><span class="st">"</span>)
+<span class="fn">print</span>(<span class="st">"score = </span><span class="interp">{score}</span><span class="st">"</span>)</pre></div>
+
+          <div class="tab-panel tour-block" id="t-fns"><pre><span class="kw">fn</span> <span class="fn">add</span>(a<span class="pn">:</span> <span class="tp">i64</span>, b<span class="pn">:</span> <span class="tp">i64</span>) <span class="op">-&gt;</span> <span class="tp">i64</span>
+  <span class="kw">return</span> a <span class="op">+</span> b
+<span class="kw">end</span>
+
+<span class="fn">print</span>(<span class="st">"add(10, 32) = </span><span class="interp">{add(10, 32)}</span><span class="st">"</span>)</pre></div>
+
+          <div class="tab-panel tour-block" id="t-structs"><pre><span class="kw">struct</span> Point
+  x<span class="pn">:</span> <span class="tp">i64</span>
+  y<span class="pn">:</span> <span class="tp">i64</span>
+<span class="kw">end</span>
+
+<span class="kw">let</span> origin <span class="op">=</span> Point <span class="pn">{</span> x<span class="pn">:</span> <span class="nm">0</span>, y<span class="pn">:</span> <span class="nm">0</span> <span class="pn">}</span>
+<span class="kw">let</span> target <span class="op">=</span> Point <span class="pn">{</span> x<span class="pn">:</span> <span class="nm">3</span>, y<span class="pn">:</span> <span class="nm">4</span> <span class="pn">}</span>
+target<span class="pn">.</span>x <span class="op">=</span> target<span class="pn">.</span>x <span class="op">+</span> <span class="nm">1</span></pre></div>
+
+          <div class="tab-panel tour-block" id="t-control"><pre><span class="kw">let</span> temp <span class="op">=</span> <span class="nm">72</span>
+
+<span class="kw">if</span> temp <span class="op">&gt;</span> <span class="nm">90</span> <span class="kw">do</span>
+  <span class="fn">print</span>(<span class="st">"hot"</span>)
+<span class="kw">elseif</span> temp <span class="op">&gt;</span> <span class="nm">70</span> <span class="kw">do</span>
+  <span class="fn">print</span>(<span class="st">"comfortable"</span>)
+<span class="kw">else</span>
+  <span class="fn">print</span>(<span class="st">"cold"</span>)
+<span class="kw">end</span>
+
+<span class="kw">let</span> i<span class="pn">:</span> <span class="tp">i64</span> <span class="op">=</span> <span class="nm">0</span>
+<span class="kw">while</span> i <span class="op">&lt;</span> <span class="nm">5</span> <span class="kw">do</span>
+  <span class="fn">print</span>(<span class="fn">int_to_str</span>(i))
+  i <span class="op">+=</span> <span class="nm">1</span>
+<span class="kw">end</span></pre></div>
+
+          <div class="tab-panel tour-block" id="t-match"><pre><span class="kw">match</span> status <span class="kw">do</span>
+  <span class="nm">200</span> <span class="op">=&gt;</span> <span class="fn">print</span>(<span class="st">"ok"</span>)
+  <span class="nm">404</span> <span class="op">=&gt;</span> <span class="fn">print</span>(<span class="st">"not found"</span>)
+  _   <span class="op">=&gt;</span> <span class="fn">print</span>(<span class="st">"unknown"</span>)
+<span class="kw">end</span></pre></div>
+
+          <div class="tab-panel tour-block" id="t-closures"><pre><span class="kw">let</span> square <span class="op">=</span> <span class="op">|</span>x<span class="pn">:</span> <span class="tp">i64</span><span class="op">|</span> x <span class="op">*</span> x
+
+<span class="kw">let</span> is_even <span class="op">=</span> <span class="op">|</span>n<span class="pn">:</span> <span class="tp">i64</span><span class="op">|</span> <span class="op">-&gt;</span> <span class="tp">bool</span> <span class="kw">do</span>
+  <span class="kw">return</span> n <span class="op">%</span> <span class="nm">2</span> <span class="op">==</span> <span class="nm">0</span>
+<span class="kw">end</span>
+
+<span class="fn">print</span>(<span class="fn">int_to_str</span>(square(<span class="nm">6</span>)))</pre></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BUILT WITH VOLTA ============ -->
+  <section id="built">
+    <div class="wrap reveal">
+      <p class="eyebrow">built with volta</p>
+      <h2>Proof it compiles more than fib()</h2>
+      <p class="lede">Two real programs, written entirely in Volta, run through the exact pipeline described above. Both link and run as ordinary native binaries.</p>
+
+      <div class="build-grid">
+        <div class="build-card">
+          <div class="build-title">VoltaWatch</div>
+          <p class="build-tagline">A real-time network threat intelligence terminal.</p>
+          <p class="build-desc">Captures live traffic through a small libpcap bridge exposed to Volta over <code>@extern</code>, then classifies it in Volta itself: port-based rules, SYN scan detection, DNS anomaly detection, and IOC/C2 beacon matching against a rule set of 20-plus human-readable signatures. Alerts render straight to the terminal with session stats, plus JSON output for piping elsewhere.</p>
+          <div class="build-tags">
+            <span class="build-tag">libpcap via @extern</span>
+            <span class="build-tag">IOC / C2 matching</span>
+            <span class="build-tag">JSON output</span>
+          </div>
+          <span class="build-status">repo: private, available on request</span>
+        </div>
+        <div class="build-card">
+          <div class="build-title">Auth server</div>
+          <p class="build-tagline">A production-shaped authentication service.</p>
+          <p class="build-desc">Exercises the parts of the standard library that don't show up in a language demo: the module system split across multiple files, an HTTP server handling real requests, JSON for request and response bodies, and PostgreSQL connectivity through libpq for the user store.</p>
+          <div class="build-tags">
+            <span class="build-tag">HTTP server</span>
+            <span class="build-tag">JSON parser</span>
+            <span class="build-tag">PostgreSQL / libpq</span>
+            <span class="build-tag">module system</span>
+          </div>
+          <span class="build-status">repo: private, available on request</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECURITY / FORENSICS STDLIB ============ -->
+  <section id="forensics">
+    <div class="wrap reveal">
+      <p class="eyebrow">security &amp; forensics stdlib</p>
+      <h2>Built for binary analysis, not just web apps</h2>
+      <p class="lede">This isn't bolted on. It's part of the standard library, and it's demonstrated by a real included tool: <code>bin_triage.vlt</code>, a stage-1 pre-Ghidra triage script that ships in the <code>examples/</code> folder of the repo.</p>
+
+      <div class="capability-grid">
+        <div class="capability-card">
+          <div class="capability-title">Format detection</div>
+          <p class="capability-desc">Detects PE, ELF, Mach-O, and ZIP/JAR straight from magic bytes, no external file utility involved.</p>
+          <span class="capability-fn">pe_is_valid() · elf_is_valid()</span>
+        </div>
+        <div class="capability-card">
+          <div class="capability-title">Entropy analysis</div>
+          <p class="capability-desc">Flags packed or encrypted sections once entropy crosses known thresholds, sampling the whole file and the first 4KB separately.</p>
+          <span class="capability-fn">buf_entropy()</span>
+        </div>
+        <div class="capability-card">
+          <div class="capability-title">String extraction</div>
+          <p class="capability-desc">Pulls printable runs of 6+ bytes and filters for the ones that matter: DLL names, URLs, registry keys, suspicious API calls.</p>
+          <span class="capability-fn">strings_extract()</span>
+        </div>
+        <div class="capability-card">
+          <div class="capability-title">Byte pattern hunts</div>
+          <p class="capability-desc">Scans for shellcode stubs, NOP sleds, UPX signatures, embedded PE headers, and AES S-box constants.</p>
+          <span class="capability-fn">mem_scan() · buf_find_str()</span>
+        </div>
+        <div class="capability-card">
+          <div class="capability-title">XOR key recovery</div>
+          <p class="capability-desc">Brute-forces every single-byte XOR key against a buffer and scores the result by printable character percentage.</p>
+          <span class="capability-fn">mem_read_u8()</span>
+        </div>
+      </div>
+
+      <div class="code-pair single">
+        <div class="code-col">
+          <div class="code-label">bin_triage.vlt (excerpt: check_xor)</div>
+          <pre><span class="kw">fn</span> <span class="fn">check_xor</span>(buf<span class="pn">:</span> <span class="tp">ptr</span>, sz<span class="pn">:</span> <span class="tp">i64</span>)
+  <span class="kw">let</span> sample_len <span class="op">=</span> sz
+  <span class="kw">if</span> sample_len <span class="op">&gt;</span> <span class="nm">256</span> <span class="kw">do</span> sample_len <span class="op">=</span> <span class="nm">256</span> <span class="kw">end</span>
+
+  <span class="kw">let</span> best_key<span class="pn">:</span>   <span class="tp">i64</span> <span class="op">=</span> <span class="nm">0</span>
+  <span class="kw">let</span> best_score<span class="pn">:</span> <span class="tp">i64</span> <span class="op">=</span> <span class="nm">0</span>
+  <span class="kw">let</span> key<span class="pn">:</span> <span class="tp">i64</span> <span class="op">=</span> <span class="nm">1</span>
+  <span class="kw">while</span> key <span class="op">&lt;</span> <span class="nm">256</span> <span class="kw">do</span>
+    <span class="kw">let</span> score<span class="pn">:</span> <span class="tp">i64</span> <span class="op">=</span> <span class="nm">0</span>
+    <span class="kw">let</span> j<span class="pn">:</span> <span class="tp">i64</span> <span class="op">=</span> <span class="nm">0</span>
+    <span class="kw">while</span> j <span class="op">&lt;</span> sample_len <span class="kw">do</span>
+      <span class="kw">let</span> b <span class="op">=</span> <span class="fn">mem_read_u8</span>(<span class="fn">ptr_add</span>(buf, j)) <span class="op">^</span> key
+      <span class="kw">if</span> b <span class="op">&gt;=</span> <span class="nm">32</span> <span class="kw">and</span> b <span class="op">&lt;</span> <span class="nm">127</span> <span class="kw">do</span> score <span class="op">+=</span> <span class="nm">1</span> <span class="kw">end</span>
+      j <span class="op">+=</span> <span class="nm">1</span>
+    <span class="kw">end</span>
+    <span class="kw">if</span> score <span class="op">&gt;</span> best_score <span class="kw">do</span>
+      best_score <span class="op">=</span> score
+      best_key <span class="op">=</span> key
+    <span class="kw">end</span>
+    key <span class="op">+=</span> <span class="nm">1</span>
+  <span class="kw">end</span>
+
+  <span class="kw">let</span> pct <span class="op">=</span> (best_score <span class="op">*</span> <span class="nm">100</span>) <span class="op">/</span> sample_len
+  <span class="kw">if</span> pct <span class="op">&gt;</span> <span class="nm">70</span> <span class="kw">do</span>
+    flag(<span class="st">"XOR key candidate"</span>, <span class="st">"0x"</span> <span class="op">..</span> <span class="fn">hex</span>(best_key))
+  <span class="kw">end</span>
+<span class="kw">end</span></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ENGINEERING JOURNAL ============ -->
+  <section id="journal">
+    <div class="wrap reveal">
+      <p class="eyebrow">engineering journal</p>
+      <h2>Build log</h2>
+      <p class="lede">Notes from actually building the compiler, in the order the problems showed up. Full write-ups are landing gradually, expand a completed one below.</p>
+      <div class="journal-list">
+        <div class="journal-entry">
+          <div class="log-id">log[001]</div>
+          <div>
+            <h3>Building the lexer</h3>
+            <p>Hand-written tokenizer, no generator. A keyword table, position tracking on every token, so later stages can point at the exact line and column when something goes wrong.</p>
+            <span class="journal-status">full entry: in progress</span>
+          </div>
+        </div>
+        <div class="journal-entry">
+          <div class="log-id">log[002]</div>
+          <div>
+            <h3>Recursive descent parsing</h3>
+            <p>Grammar design and precedence climbing for expressions, so <code>1 + 2 * 3</code> parses the way you'd expect without a separate operator-precedence table living outside the parser.</p>
+            <span class="journal-status">full entry: in progress</span>
+          </div>
+        </div>
+        <div class="journal-entry">
+          <div class="log-id">log[003]</div>
+          <div>
+            <h3>Designing the type checker</h3>
+            <p>A static pass over the AST that resolves scope and checks types before code generation ever runs, so mismatches surface as a Volta error, not a cryptic C compiler error three stages later.</p>
+            <span class="journal-status">full entry: in progress</span>
+          </div>
+        </div>
+        <div class="journal-entry">
+          <div class="log-id">log[004]</div>
+          <div>
+            <h3>Arena allocation</h3>
+            <p>Switching AST allocation to arenas simplified lifetimes across the compiler considerably: nodes live for the duration of a compilation and get freed in one pass, instead of being tracked individually.</p>
+            <details class="journal-full">
+              <summary>Read full entry</summary>
+              <p>The AST started out the way most people build one in Rust: every node behind a <code>Box</code>, parent nodes owning their children directly. It worked until the semantic analysis pass needed to walk the tree and hold references into it while also mutating type information on nodes elsewhere in the same tree. That's the exact shape of problem the borrow checker exists to catch, and it caught it, repeatedly, in ways that had nothing to do with an actual bug and everything to do with ownership not matching how a compiler actually needs to touch its own data.</p>
+              <p>The fix was to stop fighting it. Every node for a given compilation gets allocated out of a single arena and referenced by index instead of by owned pointer. Nothing in the AST owns anything else. The whole tree, and everything downstream of it, gets dropped in one pass when the compilation finishes. It's the same approach rustc itself uses internally, for the same reason: once you accept that an AST's nodes all share one lifetime, fighting the borrow checker to prove that fact node by node stops being useful.</p>
+              <p>The side effect I didn't expect going in: allocation got noticeably faster too. A bump allocator handing out slices of a pre-reserved block beats individual heap allocations for every single node, especially on larger source files.</p>
+            </details>
+            <span class="journal-status">full entry: complete</span>
+          </div>
+        </div>
+        <div class="journal-entry">
+          <div class="log-id">log[005]</div>
+          <div>
+            <h3>Adding closures</h3>
+            <p>C99 has no native concept of a closure, so this compiles down to a struct carrying captured variables plus a function pointer, generated alongside the call site.</p>
+            <details class="journal-full">
+              <summary>Read full entry</summary>
+              <p>A closure in Volta looks like an ordinary nested function, but C99 has nothing resembling that. A C function pointer is just an address, it can't carry state with it, so the only place to put "the variables this function captured" is somewhere else that the function pointer can be handed along with.</p>
+              <p>The compiler now lowers every closure into two things: a generated C struct holding the captured variables, and an ordinary C function that takes a pointer to that struct as its first argument. Whatever calls the closure passes the struct along with it, so the "state" lives in a value the caller owns and threads through, not in the function itself. From the Volta side none of that is visible, you write <code>fn() -&gt; i64 ... end</code> and capture a variable from the enclosing scope like you would in any scripting language. The struct-and-function-pointer pair only exists in the generated C.</p>
+              <p>The closure itself compiles down to what the codegen calls a fat pointer, a small struct holding an <code>env</code> pointer for the captured variables and an <code>fn</code> pointer for the generated function. From the Volta side you just write <code>|x: i64| x * x</code>, like the closure examples in the language tour above. The fat pointer is entirely an implementation detail underneath that syntax.</p>
+            </details>
+            <span class="journal-status">full entry: complete</span>
+          </div>
+        </div>
+        <div class="journal-entry">
+          <div class="log-id">log[006]</div>
+          <div>
+            <h3>Pattern matching</h3>
+            <p><code>match</code>/<code>case</code> is surface syntax: it lowers into ordinary <code>switch</code> and <code>if</code> chains in the generated C, with no new runtime construct needed.</p>
+            <span class="journal-status">full entry: in progress</span>
+          </div>
+        </div>
+        <div class="journal-entry">
+          <div class="log-id">log[007]</div>
+          <div>
+            <h3>Building the VSCode extension</h3>
+            <p>Syntax highlighting via a TextMate grammar, plus basic diagnostics, so writing Volta doesn't mean writing it in a plain text editor.</p>
+            <span class="journal-status">full entry: in progress</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ROADMAP ============ -->
+  <section id="roadmap">
+    <div class="wrap reveal">
+      <p class="eyebrow">roadmap</p>
+      <h2>Shipped, in progress, planned</h2>
+      <div class="roadmap-grid">
+        <div class="roadmap-col shipped">
+          <h3><span class="dot">●</span> Shipped</h3>
+          <ul>
+            <li>Lexer and recursive descent parser</li>
+            <li>Typed AST and semantic analysis pass</li>
+            <li>C99 code generator</li>
+            <li>Arena-allocated compiler internals</li>
+            <li>Closures and pattern matching</li>
+            <li>Module system (file-based imports)</li>
+            <li>TCP networking and HTTP client/server</li>
+            <li>JSON parser</li>
+            <li>PostgreSQL connectivity via libpq</li>
+            <li>VSCode syntax extension</li>
+            <li>Language server (JSON-RPC diagnostics, zero external deps)</li>
+            <li>Security/forensics stdlib (entropy, XOR, PE/ELF parsing)</li>
+          </ul>
+        </div>
+        <div class="roadmap-col progress">
+          <h3><span class="dot">◐</span> In progress</h3>
+          <ul>
+            <li>Expanded standard library coverage</li>
+            <li>Package manager for Volta modules</li>
+          </ul>
+        </div>
+        <div class="roadmap-col future">
+          <h3><span class="dot">○</span> Planned</h3>
+          <ul>
+            <li>Self-hosted compiler (Volta compiling Volta)</li>
+            <li>Formal language specification</li>
+            <li>Additional native compilation targets</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap footer-grid">
+    <div class="footer-links">
+      <a href="https://github.com/V3lCryn/volta">GitHub</a>
+      <a href="https://github.com/V3lCryn/volta/blob/main/README.md">Documentation</a>
+      <a href="#journal">Journal</a>
+      <a href="https://github.com/V3lCryn/volta/blob/main/LICENSE">MIT License</a>
+    </div>
+    <div class="footer-meta">Built by <a href="https://github.com/V3lCryn">Jaspar Schultz</a></div>
   </div>
-  <p class="duo-note">// simplified for illustration — run any script and read the real generated .c yourself</p>
-</div></section>
-
-<section id="story" class="story"><div class="wrap">
-  <p class="sec-tag">Why I built it</p>
-  <h2>The gap between "quick script" and "real tool"</h2>
-  <p>I build a lot of small, sharp tools: network utilities, security experiments, automation for engineering workflows. That work kept landing me in the same uncomfortable gap. Python is fast to write but slow to run, awkward to distribute, and far from the metal. C gives you complete control and native speed, but even a throwaway tool means makefiles, headers, and ceremony.</p>
-  <p class="pull">I wanted the writing experience of a script with the runtime behaviour of C. So I built it.</p>
-  <p>Transpiling to C was a deliberate engineering decision, not a shortcut. It means clang and gcc, two of the most heavily optimised compilers ever written, do the hard part. It means the output runs anywhere C runs, including embedded targets. And it means the language stays honest: if you want to know what your code really does, the C is sitting right there.</p>
-  <p>The standard library reflects what I actually build. TCP primitives, entropy calculation, hex dumps, XOR and hashing are not exotic extras bolted on later; they are the reason the language exists. Volta is the tool I wished I had, so packet analysers, auth servers, and CTF utilities take an afternoon instead of a weekend.</p>
-  <p>Building it meant writing a full lexer, a recursive-descent parser, a typed AST, and a C code generator in Rust, then growing the language feature by feature: structs, enums, pattern matching, closures, defer, arena allocators, C FFI, and a custom VS Code extension for syntax support. Every feature earned its place by being needed in a real program first.</p>
-</div></section>
-
-<section id="tour"><div class="wrap">
-  <p class="sec-tag">Language tour</p>
-  <h2>What Volta looks like in practice</h2>
-  <p class="sec-intro">Real snippets from the language. Full reference lives in the README.</p>
-  <div class="tour-tabs" role="tablist" aria-label="Language tour">
-    <button class="on" data-tour="0">basics</button>
-    <button data-tour="1">match</button>
-    <button data-tour="2">memory</button>
-    <button data-tour="3">tcp server</button>
-    <button data-tour="4">security</button>
-    <button data-tour="5">hardware</button>
-  </div>
-  <div class="tour-pane on"><div class="codeblock"><pre><span class="k">let</span> user = <span class="s">"Alice"</span>
-<span class="k">let</span> score: <span class="t">i64</span> = <span class="n">99</span>
-<span class="f">print</span>(<span class="s">"Player {user} scored {score} points"</span>)
-
-<span class="k">fn</span> <span class="f">add</span>(a: <span class="t">i64</span>, b: <span class="t">i64</span>) -&gt; <span class="t">i64</span>
-  <span class="k">return</span> a + b
-<span class="k">end</span>
-
-<span class="c">-- single-expression closure</span>
-<span class="k">let</span> square = |x: <span class="t">i64</span>| x * x</pre></div>
-  <p class="tour-cap">String interpolation, explicit numeric types, and closures with a single-expression shorthand.</p></div>
-
-  <div class="tour-pane"><div class="codeblock"><pre><span class="k">match</span> code <span class="k">do</span>
-  <span class="n">200</span>       =&gt; <span class="f">print</span>(<span class="s">"ok"</span>)
-  <span class="n">301</span>..<span class="n">302</span>  =&gt; <span class="f">print</span>(<span class="s">"redirect"</span>)
-  <span class="n">400</span>..=<span class="n">499</span> =&gt; <span class="f">print</span>(<span class="s">"client error"</span>)
-  <span class="n">500</span>       =&gt; <span class="f">print</span>(<span class="s">"server error"</span>)
-  _         =&gt; <span class="f">print</span>(<span class="s">"unknown"</span>)
-<span class="k">end</span></pre></div>
-  <p class="tour-cap">Pattern matching over integers, ranges, strings, and enum variants.</p></div>
-
-  <div class="tour-pane"><div class="codeblock"><pre><span class="c">-- manual heap allocation</span>
-<span class="k">let</span> p: <span class="t">*i64</span> = <span class="f">alloc</span>(<span class="n">8</span>)
-*p = <span class="n">42</span>
-<span class="f">free</span>(p)
-
-<span class="c">-- arena bump allocator, no per-alloc free</span>
-<span class="k">let</span> arena = <span class="f">arena_new</span>(<span class="n">4096</span>)
-<span class="k">let</span> buf: <span class="t">*u8</span> = <span class="f">arena_alloc</span>(arena, <span class="n">256</span>)
-<span class="f">arena_reset</span>(arena)
-
-<span class="c">-- defer runs at function exit, LIFO</span>
-<span class="k">defer</span> <span class="f">close</span>(f)</pre></div>
-  <p class="tour-cap">Manual memory management with pointers, arena allocators, and Go-style defer. No garbage collector making decisions for you.</p></div>
-
-  <div class="tour-pane"><div class="codeblock"><pre><span class="k">let</span> srv = <span class="f">tcp_listen</span>(<span class="n">9000</span>)
-<span class="f">print</span>(<span class="s">"listening on :9000"</span>)
-
-<span class="k">while</span> <span class="k">true</span> <span class="k">do</span>
-  <span class="k">let</span> fd = <span class="f">tcp_accept</span>(srv)
-  <span class="k">let</span> msg = <span class="f">tcp_recv</span>(fd)
-  <span class="f">tcp_send</span>(fd, <span class="s">"echo: "</span> .. msg)
-  <span class="f">tcp_close</span>(fd)
-<span class="k">end</span></pre></div>
-  <p class="tour-cap">A working TCP echo server in ten lines. Networking is in the standard library, not a package manager away.</p></div>
-
-  <div class="tour-pane"><div class="codeblock"><pre><span class="k">let</span> payload = <span class="s">"Hello, Hacker!"</span>
-<span class="k">let</span> key: <span class="t">i64</span> = <span class="n">0x42</span>
-
-<span class="k">let</span> enc = <span class="f">xor_str</span>(payload, key)
-<span class="f">print</span>(<span class="s">"Hash:    "</span> .. <span class="f">int_to_str</span>(<span class="f">hash_str</span>(payload)))
-<span class="f">print</span>(<span class="s">"Entropy: "</span> .. <span class="f">float_to_str</span>(<span class="f">entropy</span>(payload)))
-<span class="f">print</span>(<span class="s">"Hex:     "</span> .. <span class="f">hex</span>(key))</pre></div>
-  <p class="tour-cap">XOR, hashing, Shannon entropy, and hex dumps are built in. Analysis tools and CTF utilities without a single import.</p></div>
-
-  <div class="tour-pane"><div class="codeblock"><pre><span class="c">-- memory-mapped hardware registers by name</span>
-<span class="k">@device</span> <span class="s">"gpio"</span> <span class="k">at</span> <span class="n">0x40020000</span> <span class="k">do</span>
-  <span class="k">reg</span> MODER: <span class="t">u32</span>
-  <span class="k">reg</span> ODR:   <span class="t">u32</span>
-<span class="k">end</span>
-
-GPIO_MODER = <span class="n">0x55</span>
-GPIO_ODR   = <span class="n">0xFF</span>
-
-<span class="c">-- packed struct with bit fields</span>
-<span class="k">packed struct</span> <span class="t">Flags</span>: <span class="t">u8</span>
-  active:   <span class="n">1</span>
-  mode:     <span class="n">2</span>
-  priority: <span class="n">5</span>
-<span class="k">end</span></pre></div>
-  <p class="tour-cap">The @device directive maps hardware registers by address, and packed structs give bit-level layout control. Written for embedded work.</p></div>
-</div></section>
-
-<section id="start"><div class="wrap">
-  <p class="sec-tag">Get started</p>
-  <h2>Three commands and you are compiling</h2>
-  <p class="sec-intro">Requires Rust plus clang or gcc.</p>
-  <div class="install"><div class="codeblock"><pre><span class="p1">$</span> git clone https://github.com/V3lCryn/volta
-<span class="p1">$</span> cd volta &amp;&amp; cargo install --path .
-<span class="p1">$</span> volta script.vlt</pre></div></div>
-  <p style="margin-top:26px">On the roadmap:</p>
-  <ul class="road">
-    <li>Generics and type-safe collections</li>
-    <li>Interfaces and traits</li>
-    <li>Module system</li>
-    <li>Capturing closures</li>
-    <li>REPL and LSP support</li>
-    <li>low-level memory inspection</li>
-  </ul>
-</div></section>
-
-<footer><div class="wrap">
-  <div class="links">
-    <a href="https://github.com/V3lCryn/volta">github.com/V3lCryn/volta</a>
-    <a href="https://github.com/V3lCryn">more projects</a>
-    <a href="https://linkedin.com/in/jaspar-schultz">linkedin</a>
-  </div>
-  <p>Volta is built and maintained by Jaspar Schultz. MIT licensed. Brisbane, Australia.</p>
-</div></footer>
+</footer>
 
 <script>
-const duoData=[
-{v:`<span class="k">fn</span> <span class="f">add</span>(a: <span class="t">i64</span>, b: <span class="t">i64</span>) -&gt; <span class="t">i64</span>
-  <span class="k">return</span> a + b
-<span class="k">end</span>
+(function(){
+  // mobile nav
+  var toggle = document.getElementById('nav-toggle-btn');
+  var links = document.getElementById('nav-links');
+  toggle.addEventListener('click', function(){
+    var open = links.classList.toggle('open');
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  links.querySelectorAll('a').forEach(function(a){
+    a.addEventListener('click', function(){ links.classList.remove('open'); toggle.setAttribute('aria-expanded','false'); });
+  });
 
-<span class="k">let</span> total = <span class="f">add</span>(<span class="n">40</span>, <span class="n">2</span>)
-<span class="f">print</span>(<span class="s">"total = {total}"</span>)`,
-c:`<span class="t">int64_t</span> <span class="f">add</span>(<span class="t">int64_t</span> a, <span class="t">int64_t</span> b) {
-    <span class="k">return</span> a + b;
-}
+  // reduced motion check
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-<span class="t">int64_t</span> total = <span class="f">add</span>(<span class="n">40</span>, <span class="n">2</span>);
-<span class="f">printf</span>(<span class="s">"total = %lld\\n"</span>, total);`},
-{v:`<span class="k">struct</span> <span class="t">Point</span>
-  x: <span class="t">i64</span>
-  y: <span class="t">i64</span>
-<span class="k">end</span>
+  // remove boot flicker overlay from the DOM once it's done
+  var boot = document.querySelector('.boot-flicker');
+  if(boot){
+    if(reduced){ boot.remove(); }
+    else{ boot.addEventListener('animationend', function(){ boot.remove(); }); }
+  }
 
-<span class="k">let</span> p = <span class="t">Point</span> { x: <span class="n">10</span>, y: <span class="n">20</span> }
-p.y = <span class="n">99</span>`,
-c:`<span class="k">typedef struct</span> {
-    <span class="t">int64_t</span> x;
-    <span class="t">int64_t</span> y;
-} <span class="t">Point</span>;
+  // hero terminal typing animation
+  var termEl = document.getElementById('hero-terminal');
+  var lines = [
+    {t:'prompt', text:'$ volta build xor_demo.vlt'},
+    {t:'plain',  text:'[lexer]     tokenizing source....... '},
+    {t:'ok',     text:'ok'},
+    {t:'plain',  text:'[parser]    building AST............ '},
+    {t:'ok',     text:'ok'},
+    {t:'plain',  text:'[semantic]  type checking............ '},
+    {t:'ok',     text:'ok'},
+    {t:'plain',  text:'[codegen]   emitting C99............ '},
+    {t:'ok',     text:'ok'},
+    {t:'plain',  text:'[clang]     compiling native......... '},
+    {t:'ok',     text:'ok'},
+    {t:'prompt', text:'$ ./xor_demo'},
+    {t:'out',    text:'plain:     attack at dawn'},
+    {t:'out',    text:'encrypted: 23 36 36 23 21 29 62 23 36 62 26 23 35 2c'},
+    {t:'out',    text:'decrypted: attack at dawn'},
+    {t:'plain',  text:'built in 0.04s'}
+  ];
 
-<span class="t">Point</span> p = { .x = <span class="n">10</span>, .y = <span class="n">20</span> };
-p.y = <span class="n">99</span>;`},
-{v:`<span class="k">let</span> p: <span class="t">*i64</span> = <span class="f">alloc</span>(<span class="n">8</span>)
-*p = <span class="n">42</span>
-<span class="f">print</span>(<span class="f">int_to_str</span>(*p))
-<span class="f">free</span>(p)`,
-c:`<span class="t">int64_t</span>* p = <span class="f">malloc</span>(<span class="n">8</span>);
-*p = <span class="n">42</span>;
-<span class="f">printf</span>(<span class="s">"%lld\\n"</span>, *p);
-<span class="f">free</span>(p);`}
-];
-const vltEl=document.getElementById('duo-vlt'),cEl=document.getElementById('duo-c');
-function setDuo(i){vltEl.innerHTML=duoData[i].v;cEl.innerHTML=duoData[i].c;
-document.querySelectorAll('[data-duo]').forEach(b=>b.classList.toggle('on',+b.dataset.duo===i));}
-document.querySelectorAll('[data-duo]').forEach(b=>b.addEventListener('click',()=>setDuo(+b.dataset.duo)));
-setDuo(0);
-const panes=document.querySelectorAll('.tour-pane');
-document.querySelectorAll('[data-tour]').forEach(b=>b.addEventListener('click',()=>{
-const i=+b.dataset.tour;
-document.querySelectorAll('[data-tour]').forEach(x=>x.classList.toggle('on',x===b));
-panes.forEach((p,j)=>p.classList.toggle('on',j===i));}));
+  function renderStatic(){
+    var html = '';
+    lines.forEach(function(l){
+      if(l.t === 'prompt') html += '<span class="prompt">'+l.text+'</span>\n';
+      else if(l.t === 'ok') html += '<span class="ok">'+l.text+'</span>\n';
+      else if(l.t === 'out') html += '<span class="out">'+l.text+'</span>\n';
+      else html += l.text.replace(/\n$/, '') + '\n';
+    });
+    termEl.innerHTML = html;
+  }
+
+  if(reduced){
+    renderStatic();
+  } else {
+    var i = 0, ci = 0;
+    var buffer = '';
+    function typeNext(){
+      if(i >= lines.length){
+        termEl.innerHTML = buffer + '<span class="terminal-caret"></span>';
+        return;
+      }
+      var line = lines[i];
+      if(ci === 0 && (line.t === 'ok' || line.t === 'out')){
+        // append instantly after previous plain line, small pause
+        var span = line.t === 'ok' ? 'ok' : 'out';
+        buffer += '<span class="'+span+'">'+line.text+'</span>\n';
+        termEl.innerHTML = buffer + '<span class="terminal-caret"></span>';
+        i++; ci = 0;
+        setTimeout(typeNext, 160);
+        return;
+      }
+      if(ci < line.text.length){
+        ci++;
+        var partial = line.text.slice(0, ci);
+        var cls = line.t === 'prompt' ? 'prompt' : '';
+        termEl.innerHTML = buffer + (cls ? '<span class="'+cls+'">'+partial+'</span>' : partial) + '<span class="terminal-caret"></span>';
+        setTimeout(typeNext, line.t === 'prompt' ? 24 : 6);
+      } else {
+        var cls2 = line.t === 'prompt' ? 'prompt' : '';
+        buffer += (cls2 ? '<span class="'+cls2+'">'+line.text+'</span>' : line.text) + '\n';
+        i++; ci = 0;
+        setTimeout(typeNext, 90);
+      }
+    }
+    typeNext();
+  }
+
+  // tab switching (generic)
+  document.querySelectorAll('.tab-list').forEach(function(list){
+    var btns = list.querySelectorAll('.tab-btn');
+    btns.forEach(function(btn){
+      btn.addEventListener('click', function(){
+        btns.forEach(function(b){ b.setAttribute('aria-selected','false'); });
+        btn.setAttribute('aria-selected','true');
+        var panels = list.parentElement.querySelectorAll('.tab-panel');
+        panels.forEach(function(p){ p.classList.remove('active'); });
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+  });
+
+  // signature: voltage rail tracks scroll depth as a voltage reading
+  var voltFill = document.getElementById('volt-fill');
+  var voltValue = document.getElementById('volt-value');
+  var MAX_VOLTAGE = 9.0; // nod to the voltaic pile
+  var ticking = false;
+  function updateVoltRail(){
+    var doc = document.documentElement;
+    var scrollTop = window.scrollY || doc.scrollTop;
+    var scrollable = (doc.scrollHeight - doc.clientHeight) || 1;
+    var pct = Math.min(1, Math.max(0, scrollTop / scrollable));
+    if(voltFill) voltFill.style.height = (pct * 100).toFixed(1) + '%';
+    if(voltValue) voltValue.textContent = (pct * MAX_VOLTAGE).toFixed(1) + 'V';
+    ticking = false;
+  }
+  window.addEventListener('scroll', function(){
+    if(!ticking){
+      window.requestAnimationFrame(updateVoltRail);
+      ticking = true;
+    }
+  }, {passive:true});
+  updateVoltRail();
+
+  // scroll reveal
+  var revealEls = document.querySelectorAll('.reveal');
+  if('IntersectionObserver' in window && !reduced){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, {threshold:0.12});
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add('in'); });
+  }
+})();
 </script>
+
 </body>
 </html>
