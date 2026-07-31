@@ -155,42 +155,106 @@ footer .links{display:flex;gap:22px;margin-bottom:18px;font-family:var(--mono);f
   </ul>
 </div></nav>
 
-<header><div class="wrap">
-  <p class="eyebrow">An open-source language, built in Rust</p>
-  <h1>Write it like a script.<br>Runs like a <em>native binary</em>.</h1>
-  <p class="lede">Volta is a fast, low-level scripting language with clean Lua-like syntax that <strong>compiles to C99</strong>. No garbage collector, no VM, no runtime dependencies. Built for people who work close to the metal.</p>
-  <div class="cta-row">
-    <a class="btn primary" href="https://github.com/V3lCryn/volta">View on GitHub</a>
-    <a class="btn" href="#how">See how it works</a>
-  </div>
-  <div class="term">
-    <div class="term-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="term-title">terminal</span></div>
-    <div class="term-body">
-      <div><span class="p1">$</span> cat hello.vlt</div>
-      <div><span class="f">print</span>(<span class="s">"Hello, World!"</span>)</div>
-      <div><span class="p1">$</span> volta hello.vlt</div>
-      <div><span class="p2">Hello, World!</span> <span class="cursor"></span></div>
+<header>
+<div class="wrap">
+
+    <p class="eyebrow">Open Source • Built in Rust • Compiles to C99</p>
+
+    <h1>
+        Engineering a modern systems language<br>
+        from the ground up.
+    </h1>
+
+    <p class="lede">
+        <strong>Volta</strong> is an open-source programming language and compiler
+        written almost entirely in Rust. It combines the readability of Lua with
+        the performance of native C by compiling directly to C99 before producing
+        optimized machine code through Clang or GCC.
+    </p>
+
+    <div class="cta-row">
+        <a class="btn primary" href="https://github.com/V3lCryn/volta">
+            Source Code
+        </a>
+
+        <a class="btn" href="#architecture">
+            Compiler Architecture
+        </a>
     </div>
-  </div>
-</div></header>
 
-<section id="what"><div class="wrap">
-  <p class="sec-tag">What is Volta</p>
-  <h2>A scripting language with no runtime tax</h2>
-  <p class="sec-intro">Most scripting languages trade performance for convenience. Volta refuses the trade.</p>
-  <p>You write a <code style="font-family:var(--mono);color:var(--amber)">.vlt</code> file with syntax that feels like Lua: no semicolons, <code style="font-family:var(--mono);color:var(--amber)">end</code> blocks, string interpolation, clean and readable. When you run it, Volta compiles your script to C, hands it to clang or gcc, and executes the result immediately. One command, and you are running optimised native machine code.</p>
-  <p>The generated <code style="font-family:var(--mono);color:var(--amber)">.c</code> file is left next to your script on purpose. Nothing is hidden. You can read exactly what your program became, modify it, or ship it.</p>
-  <div class="grid">
-    <div class="card"><h3>Feels like Lua</h3><p>Clean syntax, no ceremony. Scripts stay short and readable, but every type is explicit where it matters.</p></div>
-    <div class="card"><h3>Compiles to C</h3><p>clang and gcc do the optimising. No garbage collector, no virtual machine, no interpreter overhead in the final binary.</p></div>
-    <div class="card"><h3>Zero dependencies</h3><p>The output binary links nothing unusual. Build it once, drop it on any machine, it runs.</p></div>
-    <div class="card"><h3>C interop, first class</h3><p>Call any C function with a two-line extern block. The whole C ecosystem is your standard library.</p></div>
-    <div class="card"><h3>Hardware access built in</h3><p>Memory-mapped registers by name with the @device directive, packed structs with bit fields, raw pointers, and manual memory control.</p></div>
-    <div class="card"><h3>Security-aware stdlib</h3><p>XOR, Shannon entropy, hex dumps, hashing, and TCP networking are built in from day one, because that is what I build tools with.</p></div>
-  </div>
-</div></section>
+    <div class="term">
 
-<section id="how"><div class="wrap">
+        <div class="term-bar">
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="term-title">
+                compiler output
+            </span>
+        </div>
+
+        <div class="term-body">
+
+<div><span class="p1">$</span> volta hello.vlt</div>
+<div class="p2">Lexing source...</div>
+<div class="p2">Parsing syntax tree...</div>
+<div class="p2">Generating C99...</div>
+<div class="p2">Compiling with clang...</div>
+<div class="p2">Executing binary...</div>
+<div><span class="p2">Hello, World!</span> <span class="cursor"></span></div>
+
+        </div>
+
+    </div>
+
+</div>
+</header>
+
+<section id="metrics">
+<div class="wrap">
+
+<p class="sec-tag">Engineering</p>
+
+<h2>Project Highlights</h2>
+
+<div class="grid">
+
+<div class="card">
+<h3>Language</h3>
+<p>Modern scripting language with native compilation.</p>
+</div>
+
+<div class="card">
+<h3>Compiler</h3>
+<p>Written almost entirely in Rust using a recursive descent parser.</p>
+</div>
+
+<div class="card">
+<h3>Backend</h3>
+<p>Generates standards-compliant C99 source code.</p>
+</div>
+
+<div class="card">
+<h3>Runtime</h3>
+<p>No virtual machine. No interpreter. No garbage collector.</p>
+</div>
+
+<div class="card">
+<h3>Interop</h3>
+<p>Direct interoperability with existing C libraries.</p>
+</div>
+
+<div class="card">
+<h3>Purpose</h3>
+<p>Research project exploring compiler construction, language design and systems programming.</p>
+</div>
+
+</div>
+
+</div>
+</section>
+
+<section id="architecture"><div class="wrap">
   <p class="sec-tag">How it works</p>
   <h2>From .vlt to native binary in one step</h2>
   <p class="sec-intro">The compiler is written in Rust (about 99% of the codebase). A single run walks your source through the full pipeline and executes the result.</p>
